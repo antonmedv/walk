@@ -161,6 +161,9 @@ Flags can be used to change the default behavior of the program.
 |-----------------|-----------------------------|
 | `--icons`       | Show icons                  |
 | `--dir-only`    | Show dirs only              |
+| `--sort=name`   | Sort the file list by name, ignoring case |
+| `--sort=Name`   | Sort the file list by name, case-sensitive (default) |
+| `--group-directories-first` | List directories before files. Works with either sort mode |
 | `--hide-hidden` | Hide hidden files           |
 | `--preview`     | Start with preview mode on  |
 | `--with-border` | Show border in preview mode |

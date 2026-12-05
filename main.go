@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	. "strings"
 	"time"
 	"unicode/utf8"
@@ -25,6 +26,7 @@ import (
 	"github.com/mattn/go-runewidth"
 	"github.com/muesli/termenv"
 	"github.com/sahilm/fuzzy"
+	"golang.org/x/text/cases"
 )
 
 var Version = "v1.14.0"
@@ -88,6 +90,31 @@ func main() {
 		}
 		if os.Args[i] == "--dir-only" {
 			dirOnly = true
+			continue
+		}
+		if os.Args[i] == "--group-directories-first" {
+			m.groupDirectoriesFirst = true
+			continue
+		}
+		arg := os.Args[i]
+		if arg == "--sort" {
+			if i+1 == len(os.Args) {
+				fmt.Fprintln(os.Stderr, "walk: --sort requires name or Name")
+				os.Exit(1)
+			}
+			i++
+			arg = "--sort=" + os.Args[i]
+		}
+		if order, ok := CutPrefix(arg, "--sort="); ok {
+			switch order {
+			case "name":
+				m.sortIgnoreCase = true
+			case "Name":
+				m.sortIgnoreCase = false
+			default:
+				fmt.Fprintf(os.Stderr, "walk: invalid --sort value %q (expected name or Name)\n", order)
+				os.Exit(1)
+			}
 			continue
 		}
 		if os.Args[i] == "--preview" {
@@ -171,6 +198,9 @@ type model struct {
 	showHelp              bool                // Show help
 	statusBar             *vm.Program         // Status bar program.
 	quitting              bool                // Whether we are quitting the program.
+
+	sortIgnoreCase        bool
+	groupDirectoriesFirst bool
 }
 
 type position struct {
@@ -770,6 +800,30 @@ files:
 			}
 		}
 		m.files = append(m.files, file)
+	}
+
+	if m.sortIgnoreCase || m.groupDirectoriesFirst {
+		var foldedNames map[string]string
+		if m.sortIgnoreCase {
+			fold := cases.Fold()
+			foldedNames = make(map[string]string, len(m.files))
+			for _, file := range m.files {
+				foldedNames[file.Name()] = fold.String(file.Name())
+			}
+		}
+		// Keep ReadDir's order within each group and for names that fold to the same key.
+		slices.SortStableFunc(m.files, func(a, b fs.DirEntry) int {
+			if m.groupDirectoriesFirst && a.IsDir() != b.IsDir() {
+				if a.IsDir() {
+					return -1
+				}
+				return 1
+			}
+			if m.sortIgnoreCase {
+				return Compare(foldedNames[a.Name()], foldedNames[b.Name()])
+			}
+			return 0
+		})
 	}
 }
 
