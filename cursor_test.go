@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 func TestCursorClampedAfterHidingFiles(t *testing.T) {
@@ -42,5 +44,27 @@ func TestCursorClampedAfterHidingFiles(t *testing.T) {
 	}
 	if name != "file4" {
 		t.Fatalf("expected cursor on last file file4, got %q", name)
+	}
+}
+
+func TestSearchBackspaceRemovesLastRune(t *testing.T) {
+	previousFuzzy := fuzzyByDefault
+	t.Cleanup(func() { fuzzyByDefault = previousFuzzy })
+
+	for _, tc := range []struct {
+		name  string
+		fuzzy bool
+	}{
+		{name: "manual search"},
+		{name: "fuzzy by default", fuzzy: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fuzzyByDefault = tc.fuzzy
+			m := &model{search: "a界", searchMode: !tc.fuzzy}
+			m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+			if m.search != "a" {
+				t.Errorf("search after Backspace = %q, want %q", m.search, "a")
+			}
+		})
 	}
 }
