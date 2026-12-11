@@ -225,7 +225,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if fuzzyByDefault {
 			if key.Matches(msg, keyBack) {
 				if len(m.search) > 0 {
-					m.search = m.search[:strlen(m.search)-1]
+					_, size := utf8.DecodeLastRuneInString(m.search)
+					m.search = m.search[:len(m.search)-size]
 					return m, nil
 				}
 			} else if msg.Type == tea.KeyRunes {
@@ -244,7 +245,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			} else if key.Matches(msg, keyBack) {
 				if len(m.search) > 0 {
-					m.search = m.search[:strlen(m.search)-1]
+					_, size := utf8.DecodeLastRuneInString(m.search)
+					m.search = m.search[:len(m.search)-size]
 				} else {
 					m.searchMode = false
 				}
