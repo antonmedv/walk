@@ -581,7 +581,7 @@ func (m *model) View() string {
 		for i := 0; i < m.columns; i++ {
 			name := sanitize(names[i][j])
 			focused := i == m.c && j == m.r
-			selected := m.selectedFiles.IsPresent(name)
+			selected := m.selectedFiles != nil && m.selectedFiles.IsPresent(name)
 
 			switch {
 			case focused && selected:
