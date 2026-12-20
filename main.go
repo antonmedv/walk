@@ -74,7 +74,7 @@ func main() {
 	argsWithoutFlags := make([]string, 0)
 	for i := 1; i < len(os.Args); i++ {
 		if os.Args[i] == "--help" || os.Args[1] == "-h" {
-			usage(os.Stderr, true)
+			usage(os.Stderr, true, false)
 			os.Exit(1)
 		}
 		if os.Args[i] == "--version" || os.Args[1] == "-v" {
@@ -88,6 +88,10 @@ func main() {
 		}
 		if os.Args[i] == "--dir-only" {
 			dirOnly = true
+			continue
+		}
+		if os.Args[i] == "--pick" {
+			m.pickMode = true
 			continue
 		}
 		if os.Args[i] == "--preview" {
@@ -136,8 +140,8 @@ func main() {
 	}
 
 	m = lastM.(*model)
-	if m.exitCode == 0 {
-		fmt.Println(m.path) // Write to cd.
+	if result := m.exitPath(); result != "" {
+		fmt.Println(result)
 	}
 
 	os.Exit(m.exitCode)
@@ -159,6 +163,8 @@ type model struct {
 	prevName              string              // Base name of previous directory before "up".
 	findPrevName          bool                // On View(), set c&r to point to prevName.
 	exitCode              int                 // Exit code.
+	pickMode              bool                // Return a file instead of opening it.
+	pickedPath            string              // Selected file, or empty if nothing was picked.
 	previewMode           bool                // Whether preview is active.
 	previewContent        string              // Content of preview.
 	deleteCurrentFile     bool                // Whether to delete current file.
@@ -187,6 +193,16 @@ type (
 	clearSearchMsg int
 	toBeDeletedMsg int
 )
+
+func (m *model) exitPath() string {
+	if m.exitCode != 0 {
+		return ""
+	}
+	if m.pickMode {
+		return m.pickedPath
+	}
+	return m.path
+}
 
 func (m *model) Init() tea.Cmd {
 	return nil
@@ -288,6 +304,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.offset = 0
 				}
 				m.list()
+			} else if m.pickMode {
+				m.pickedPath = filepath.Clean(filePath)
+				m.quitting = true
+				return m, tea.Quit
 			} else {
 				// Open file. This will block until complete.
 				return m, m.open()
@@ -491,7 +511,7 @@ func (m *model) View() string {
 	if m.showHelp {
 		out := &Builder{}
 		out.WriteString(bar.Render("help") + "\n\n")
-		usage(out, false)
+		usage(out, false, m.pickMode)
 		return out.String()
 	}
 
