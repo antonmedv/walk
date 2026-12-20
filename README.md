@@ -82,6 +82,18 @@ Press `Space` to toggle preview mode.
 
 <img src=".github/images/preview-mode.gif" width="600" alt="Walk Preview Mode">
 
+### Pick a file
+
+Run `walk --pick` to select a file without opening it. Press Enter on a directory
+to navigate into it. Press Enter on a file to print its absolute path to stdout
+and exit. Quit without selecting a file to leave stdout empty.
+
+```sh
+if selected=$(walk --pick) && [ -n "$selected" ]; then
+  vim -- "$selected"
+fi
+```
+
 ### Delete file or directory
 
 Press `dd` to delete file or directory. Press `u` to undo.
@@ -161,6 +173,7 @@ Flags can be used to change the default behavior of the program.
 |-----------------|-----------------------------|
 | `--icons`       | Show icons                  |
 | `--dir-only`    | Show dirs only              |
+| `--pick`        | Print the selected file path and exit |
 | `--hide-hidden` | Hide hidden files           |
 | `--preview`     | Start with preview mode on  |
 | `--with-border` | Show border in preview mode |
